@@ -1,0 +1,24 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["github>niklas-heer/renovate-config"],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Playwright container image pinned in .dagger/main.dang",
+      "managerFilePatterns": ["/^\\.dagger\\/main\\.dang$/"],
+      "matchStrings": [
+        "mcr\\.microsoft\\.com/playwright:(?<currentValue>v\\d+\\.\\d+\\.\\d+-noble)@(?<currentDigest>sha256:[a-f0-9]+)"
+      ],
+      "depNameTemplate": "mcr.microsoft.com/playwright",
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "regex:^v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-noble$"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Keep @playwright/test and the Playwright container image in .dagger/main.dang in sync",
+      "matchDepNames": ["@playwright/test", "mcr.microsoft.com/playwright"],
+      "groupName": "playwright"
+    }
+  ]
+}
