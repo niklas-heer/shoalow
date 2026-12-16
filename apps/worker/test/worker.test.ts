@@ -405,6 +405,29 @@ describe("over time", () => {
   }, 120_000);
 });
 
+describe("secondary writes", () => {
+  const app = withApp({});
+
+  test("a failed player count or cleanup schedule does not strand a seat", async () => {
+    await statsOf(app());
+    await app().stop();
+    const db = app().database();
+    for (const table of ["players", "schedule"]) {
+      db.run(`CREATE TRIGGER fail_${table} BEFORE INSERT ON ${table} BEGIN SELECT RAISE(ABORT, 'disk full'); END`);
+    }
+    db.close();
+    await app().start();
+    const { code, token } = await app().createRoom("1.1.1.1", { player: "11111111-aaaa-4bbb-8ccc-000000000001" });
+    const guest = await app().join(code, "Ben", "1.1.1.1", { player: "22222222-aaaa-4bbb-8ccc-000000000002" });
+    await until(() => app().log.includes("could not count a player") && app().log.includes("could not set the alarm"));
+    await app().restart();
+    for (const seat of [token, guest]) {
+      const room = await app().get(`/api/rooms/${code}?token=${seat}`);
+      expect(await room.json()).toMatchObject({ players: 2, seated: true });
+    }
+  }, 90_000);
+});
+
 describe("hibernation", () => {
   const app = withApp({ LIMITS: { createRoom: FAST }, BOT_DELAY_MS: 300 });
 

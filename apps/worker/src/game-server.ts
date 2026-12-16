@@ -147,7 +147,7 @@ export class GameServer extends DurableObject<Env> {
       }
       const joined = room.join(body.name);
       if ("error" in joined) return error(joined.error, 409);
-      this.stats.player(body.player);
+      this.countPlayer(body.player);
       this.persist(room, { seat: room.seatOf(joined.token), message: { t: "join" } });
       this.broadcast(room);
       return json({ code, token: joined.token });
@@ -165,9 +165,8 @@ export class GameServer extends DurableObject<Env> {
     this.rooms.set(code, created.room);
     this.persist(created.room);
     this.stats.table();
-    this.stats.player(body.player);
+    this.countPlayer(body.player);
     this.release(code);
-    if (this.store.cleanupAt === null) this.store.cleanupAt = Date.now() + DAY_MS;
     await this.scheduleAlarm();
     return json({ code, token: created.token });
   }
@@ -508,6 +507,15 @@ export class GameServer extends DurableObject<Env> {
     return this.statsBook;
   }
 
+  /** Counting must never stop someone from sitting down, even when the database refuses to write. */
+  private countPlayer(id: unknown): void {
+    try {
+      this.stats.player(id);
+    } catch (e) {
+      console.error(`could not count a player: ${(e as Error).message}`);
+    }
+  }
+
   /** Who is here right now: people connected, the tables they sit at, and games among those. */
   private live(): { players: number; tables: number; games: number } {
     let players = 0;
@@ -566,14 +574,18 @@ export class GameServer extends DurableObject<Env> {
 
   /** Sets the alarm for whatever is due first. One that fires early only checks and sets the next. */
   private async scheduleAlarm(): Promise<void> {
-    let due = this.store.cleanupAt ?? Number.POSITIVE_INFINITY;
-    for (const conn of this.conns.values()) due = Math.min(due, this.lastHeard(conn) + this.idleConnMs);
-    if (due === Number.POSITIVE_INFINITY) return;
-    // Never at once, so a problem that repeats cannot turn into a busy loop.
-    due = Math.max(due, Date.now() + this.idleConnMs / 7);
-    if (this.alarmAt !== null && this.alarmAt <= due) return;
-    this.alarmAt = due;
     try {
+      let due = this.store.cleanupAt ?? Number.POSITIVE_INFINITY;
+      if (due === Number.POSITIVE_INFINITY && this.store.roomCount() > 0) {
+        due = Date.now() + DAY_MS;
+        this.store.cleanupAt = due;
+      }
+      for (const conn of this.conns.values()) due = Math.min(due, this.lastHeard(conn) + this.idleConnMs);
+      if (due === Number.POSITIVE_INFINITY) return;
+      // Never at once, so a problem that repeats cannot turn into a busy loop.
+      due = Math.max(due, Date.now() + this.idleConnMs / 7);
+      if (this.alarmAt !== null && this.alarmAt <= due) return;
+      this.alarmAt = due;
       await this.ctx.storage.setAlarm(due);
     } catch (e) {
       this.alarmAt = null;
