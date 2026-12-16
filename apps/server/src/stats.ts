@@ -1,5 +1,13 @@
+import { createHash } from "node:crypto";
 import { type GameEvent, PLAYER_ID_PATTERN, type Stats } from "@shoalow/game";
-import type { Store } from "./store.ts";
+
+/** What the statistics need from a database; the Bun and the Durable Object store both fit. */
+export interface StatsStore {
+  counters(): Map<string, number>;
+  setCounters(values: Map<string, number>): void;
+  seePlayer(id: string): boolean;
+  playerCounts(since: number): { total: number; recent: number };
+}
 
 const MONTH_MS = 30 * 24 * 60 * 60 * 1000;
 const RECENT_CACHE_MS = 60 * 1000;
@@ -16,13 +24,16 @@ export class StatsBook {
   private players: number;
   private recent: { value: number; at: number } | null = null;
 
-  constructor(private readonly store: Store) {
+  constructor(private readonly store: StatsStore) {
     this.values = store.counters();
     if (!this.values.has("since")) {
       this.values.set("since", Date.now());
       store.setCounters(new Map([["since", this.values.get("since") as number]]));
     }
-    this.players = store.playerCounts(0).total;
+    const now = Date.now();
+    const { total, recent } = store.playerCounts(now - MONTH_MS);
+    this.players = total;
+    this.recent = { value: recent, at: now };
   }
 
   /** Counts a new table. */
@@ -65,7 +76,7 @@ export class StatsBook {
   /** Counts a player sitting down. IDs that do not look like one are ignored. */
   player(rawId: unknown): void {
     if (typeof rawId !== "string" || !PLAYER_ID_PATTERN.test(rawId)) return;
-    const id = new Bun.CryptoHasher("sha256").update(`shoalow-player:${rawId}`).digest("hex");
+    const id = createHash("sha256").update(`shoalow-player:${rawId}`).digest("hex");
     if (this.store.seePlayer(id)) {
       this.players += 1;
       this.recent = null;

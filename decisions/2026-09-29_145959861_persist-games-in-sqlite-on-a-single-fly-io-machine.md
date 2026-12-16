@@ -3,10 +3,10 @@ schema_version = 1
 id = "01M3PTW17N94KRSJX7NC5B3ASJ"
 title = "Persist games in SQLite on a single Fly.io machine"
 date = "2026-09-29"
-status = "accepted"
+status = "superseded"
 tags = ["persistence", "deployment"]
 supersedes = []
-superseded_by = []
+superseded_by = ["01M9Y3AZ7S9CE6RHN2GBHDA8KX"]
 depends_on = []
 related_to = []
 +++

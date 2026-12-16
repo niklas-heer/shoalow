@@ -7,3 +7,5 @@ test-results/
 playwright-report/
 .data/
 .claude/worktrees/
+.wrangler/
+.dev.vars*

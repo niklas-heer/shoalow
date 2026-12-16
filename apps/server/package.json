@@ -2,6 +2,12 @@
   "name": "@shoalow/server",
   "private": true,
   "type": "module",
+  "exports": {
+    "./http": "./src/http.ts",
+    "./limits": "./src/limits.ts",
+    "./room": "./src/room.ts",
+    "./stats": "./src/stats.ts"
+  },
   "scripts": {
     "dev": "DATA_DIR=../../.data bun --watch src/main.ts"
   },

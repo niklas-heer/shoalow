@@ -17,7 +17,7 @@ const REPLACED_CLOSE_CODE = 4001;
 
 /**
  * One live seat at a table. Reconnects on its own, sends a heartbeat, and lets go of
- * the socket when the tab has been hidden for a while so an idle Fly machine can stop.
+ * the socket when the tab has been hidden for a while so an idle server can sleep.
  * Phones freeze pages while locked, so coming back checks the line straight away.
  */
 export class Connection implements TableLink {

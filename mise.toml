@@ -1,6 +1,7 @@
 [tools]
 bun = "1.3.14"
 dagger = "0.21.12"
+node = "24.24.0" # runs Wrangler
 
 [tasks.install]
 description = "Install dependencies"
@@ -14,11 +15,18 @@ run = "bun run --filter '@shoalow/server' --filter '@shoalow/web' dev"
 description = "Run unit, simulation and server tests"
 run = "bun test packages apps/server apps/web/test"
 
+[tasks.test-worker]
+description = "Run the Cloudflare Worker in workerd and test it over HTTP and WebSockets"
+depends = ["build"]
+run = "bun test apps/worker"
+
 [tasks.typecheck]
 description = "Type-check all packages"
 run = [
   "bunx tsc -p packages/game --noEmit",
   "bunx tsc -p apps/server --noEmit",
+  "bunx tsc -p apps/worker --noEmit",
+  "bunx tsc -p apps/worker/test --noEmit",
   "bun run --cwd apps/web check",
 ]
 
@@ -32,7 +40,7 @@ run = "bunx biome check --write ."
 
 [tasks.check]
 description = "Everything CI runs"
-depends = ["lint", "typecheck", "test"]
+depends = ["lint", "typecheck", "test", "test-worker"]
 
 [tasks.sim]
 description = "Long deterministic simulations: bot games (SIM_*) and whole tables under hostile input (ROOM_SIM_*)"
@@ -71,9 +79,34 @@ description = "Browser smoke test with Playwright"
 depends = ["build"]
 run = "bun run --cwd apps/web e2e"
 
+[tasks.e2e-worker]
+description = "The same browser test against the Cloudflare Worker"
+depends = ["build"]
+env = { E2E_SERVER = "worker" }
+run = "bun run --cwd apps/web e2e"
+
+[tasks.start-worker]
+description = "Serve the built client and the Cloudflare Worker locally on port 8787"
+depends = ["build"]
+run = "bun run --cwd apps/worker dev"
+
 [tasks.deploy]
-description = "Deploy to Fly.io (one machine: game state lives on its volume)"
+description = "Deploy to Cloudflare Workers"
+depends = ["build"]
+run = "bun run --cwd apps/worker deploy"
+
+[tasks.deploy-check]
+description = "Bundle the Worker as a deployment would, without uploading anything"
+depends = ["build"]
+run = "bun run --cwd apps/worker deploy --dry-run"
+
+[tasks.deploy-fly]
+description = "Deploy the previous Fly.io server, for a rollback (one machine: game state lives on its volume)"
 run = "fly deploy --ha=false"
+
+[tasks.stats]
+description = "Move the Fly.io server's statistics to the Worker: export, then import (see docs/cloudflare.md)"
+run = "bun apps/worker/scripts/stats.ts"
 
 [tasks.ci]
 description = "Run the CI pipeline locally in Dagger"
@@ -81,4 +114,4 @@ run = "dagger call check"
 
 [tasks.clean]
 description = "Remove build output and local data"
-run = "rm -rf apps/web/dist .data test-results apps/web/test-results"
+run = "rm -rf apps/web/dist apps/worker/.wrangler .data test-results apps/web/test-results"

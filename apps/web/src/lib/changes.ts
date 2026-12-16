@@ -14,6 +14,14 @@ export interface Release {
 
 export const CHANGES: readonly Release[] = [
   {
+    date: "2026-12-16",
+    title: "A new home for Shoalow",
+    notes: [
+      "Your old bookmarks still work. Enter your name again on the new site and use the new address when you share a table.",
+      "You can still see the game and player totals from the old site on the home page.",
+    ],
+  },
+  {
     date: "2026-10-02",
     title: "House rules, a fairer deck and statistics",
     notes: [

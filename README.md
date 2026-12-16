@@ -10,11 +10,11 @@
 </p>
 
 <p align="center">
-  <a href="https://shoalow.fly.dev"><strong>Play now at shoalow.fly.dev</strong></a>
+  <a href="https://shoalow.niklas-heer.workers.dev"><strong>Play now at shoalow.niklas-heer.workers.dev</strong></a>
   &nbsp;·&nbsp;
-  <a href="https://shoalow.fly.dev/cards">Meet the cards</a>
+  <a href="https://shoalow.niklas-heer.workers.dev/cards">Meet the cards</a>
   &nbsp;·&nbsp;
-  <a href="https://shoalow.fly.dev/whats-new">What's new</a>
+  <a href="https://shoalow.niklas-heer.workers.dev/whats-new">What's new</a>
 </p>
 
 <p align="center">
@@ -48,7 +48,7 @@
 
 ## Start a game
 
-1. Open [shoalow.fly.dev](https://shoalow.fly.dev), enter your name and choose **Create a table**.
+1. Open [shoalow.niklas-heer.workers.dev](https://shoalow.niklas-heer.workers.dev), enter your name and choose **Create a table**.
 2. Send the others the invite link, or tell them the five-letter table code.
 3. Add bots if you like: **Easy** makes loose, beatable choices, and **Normal** keeps low cards
    and hunts for columns.
@@ -120,7 +120,7 @@ silent. The speaker button at the top of the table turns sound on or off.
   games, rounds, cleared columns and reshuffles there have been, plus the best round so far.
   Players are counted per browser by a random ID; the server keeps only a hash of it, with no
   names or addresses.
-- **What's new.** The [What's new](https://shoalow.fly.dev/whats-new) page lists every change, and
+- **What's new.** The [What's new](https://shoalow.niklas-heer.workers.dev/whats-new) page lists every change, and
   the home page marks it when there is something you haven't read.
 
 Tables without play for 30 days are deleted.
@@ -134,16 +134,18 @@ protected, are shared.
 
 ## Develop
 
-Tools are pinned with [mise](https://mise.jdx.dev/): Bun 1.3 for everything, Dagger for CI.
+Tools are pinned with [mise](https://mise.jdx.dev/): Bun 1.3 for the code, Node for Cloudflare's
+Wrangler, Dagger for CI.
 
 ```sh
 mise install
 mise run install      # bun install
 mise run dev          # game server on :3000 and Vite on :5173
 mise run check        # Biome, TypeScript, svelte-check and all tests
-mise run e2e          # Playwright in Chromium, and the table on iPhone and iPad in WebKit
+mise run start-worker # the built client and the Cloudflare Worker on :8787
+mise run e2e-worker   # Playwright in Chromium, and the table on iPhone and iPad in WebKit
 mise run sim          # 5000 seeded bot games, and 400 tables fed random and hostile messages
-mise run ci           # the CI pipeline in Dagger, with a smoke test of the production image
+mise run ci           # the CI pipeline in Dagger, with Linux and WebKit
 mise run deck-report  # how often real games reshuffle, compared with the deck's tuning
 mise run changes      # commits since the newest What's new note, to check none is missing
 mise run screenshots  # retake the screenshots in this README from a real game
@@ -155,7 +157,8 @@ The code is a Bun workspace:
 | Path | What it does |
 | --- | --- |
 | `packages/game` | Pure TypeScript rules engine, per-player views, bots and message types. No I/O. |
-| `apps/server` | `Bun.serve` with a small HTTP API, WebSockets, bot turns, statistics and SQLite. |
+| `apps/worker` | The Cloudflare Worker and its Durable Object: HTTP API, WebSockets, bot turns and SQLite. |
+| `apps/server` | Room logic, limits and statistics, plus the previous Bun server for Fly.io. |
 | `apps/web` | Svelte 5 client with the card artwork, the practice game and the What's new notes. |
 
 How it stays fair and sturdy:
@@ -169,7 +172,7 @@ How it stays fair and sturdy:
   prints the command that replays it.
 - **Built for the open internet.** The server limits what each address can do, refuses
   cross-site requests, sends a strict Content Security Policy, caps its disk use and keeps
-  running through bad input. `apps/server/test/hardening.test.ts` attacks a real server.
+  running through bad input. `apps/worker/test/worker.test.ts` attacks the real Worker.
 
 Every change players could notice gets a note in `apps/web/src/lib/changes.ts`, shown on the What's
 new page. [`AGENTS.md`](AGENTS.md) is the short guide for coding agents, and
@@ -177,21 +180,19 @@ new page. [`AGENTS.md`](AGENTS.md) is the short guide for coding agents, and
 
 ## Deploy
 
-Shoalow runs on a single [Fly.io](https://fly.io) machine that stops when nobody is connected and
-starts again on the next visit. Games are saved to SQLite on a volume after every move, so an
-unfinished game survives the machine stopping.
+Shoalow runs on Cloudflare Workers. One
+[Durable Object](https://developers.cloudflare.com/durable-objects/), a small server with its own
+SQLite database, holds every table. It saves moves, sleeps between turns and wakes on the next message.
+Tables expire after 30 days of inactivity.
 
 ```sh
-fly apps create shoalow
-fly volumes create shoalow_data --region fra --size 1 --yes
-mise run deploy     # fly deploy --ha=false
+bun run --cwd apps/worker wrangler login
+mise run deploy
 ```
 
-Keep it to one machine: game state lives on that machine's volume.
-
-The image is distroless: Bun and the game, with no shell or package manager. Fly mounts the volume
-owned by root, so the server starts as root only to hand `/data` to the unprivileged `nonroot`
-user. It then switches to that user for good and refuses to run as root otherwise.
+[`docs/cloudflare.md`](docs/cloudflare.md) covers the settings, the limits, moving the statistics
+from the old server and going back to it. For a rollback, `mise run deploy-fly` builds the old server from
+`Dockerfile` and `fly.toml` and deploys it to a single [Fly.io](https://fly.io) machine.
 
 ## License
 

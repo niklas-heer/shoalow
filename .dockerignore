@@ -3,6 +3,8 @@
 **/test-results
 **/playwright-report
 .data
+**/.wrangler
+**/.dev.vars*
 .git
 .superpowers
 .dagger

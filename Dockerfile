@@ -5,6 +5,7 @@ COPY package.json bun.lock tsconfig.base.json ./
 COPY packages/game/package.json packages/game/
 COPY apps/server/package.json apps/server/
 COPY apps/web/package.json apps/web/
+COPY apps/worker/package.json apps/worker/
 RUN bun install --frozen-lockfile --ignore-scripts
 COPY packages packages
 COPY apps apps

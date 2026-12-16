@@ -1,0 +1,29 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "shoalow",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  // For node:crypto, which hashes player IDs.
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  // Every request passes through the Worker, which adds the security headers.
+  "assets": {
+    "directory": "../web/dist",
+    "binding": "ASSETS",
+    "html_handling": "none",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": true
+  },
+  // One object holds every table, so the whole game has a single source of truth.
+  "durable_objects": {
+    "bindings": [{ "name": "GAME", "class_name": "GameServer" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameServer"] }],
+  "vars": {
+    "BOT_DELAY_MS": "1400"
+  },
+  // Stored logs would include request URLs, and /ws URLs carry seat tokens.
+  // `wrangler tail` still shows errors live.
+  "observability": { "enabled": false }
+}

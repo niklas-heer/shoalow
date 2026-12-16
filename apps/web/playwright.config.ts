@@ -1,6 +1,24 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = 4317;
+const DATA = "../../.data/e2e";
+
+/** `E2E_SERVER=worker` plays against the Cloudflare Worker in workerd instead of the Bun server. */
+const worker = process.env.E2E_SERVER === "worker";
+const server = worker
+  ? {
+      command: [
+        `rm -rf ${DATA} && node ../worker/node_modules/wrangler/bin/wrangler.js dev -c ../worker/wrangler.jsonc`,
+        `--ip 127.0.0.1 --port ${PORT} --inspector-port 0 --persist-to ${DATA} --var BOT_DELAY_MS:40`,
+        "--show-interactive-dev-session=false",
+      ].join(" "),
+      env: { WRANGLER_SEND_METRICS: "false" },
+    }
+  : {
+      command: `rm -rf ${DATA} && bun ../server/src/main.ts`,
+      // CI runs the browsers in a container as root; the server only accepts that when told to.
+      env: { PORT: String(PORT), STATIC_DIR: "dist", DATA_DIR: DATA, BOT_DELAY_MS: "40", ALLOW_ROOT: "1" },
+    };
 
 export default defineConfig({
   testDir: "e2e",
@@ -17,9 +35,7 @@ export default defineConfig({
     { name: "ipad-landscape", use: { ...devices["iPad (gen 7) landscape"] }, testMatch: /mobile/ },
   ],
   webServer: {
-    command: `rm -rf ../../.data/e2e && bun ../server/src/main.ts`,
-    // CI runs the browsers in a container as root; the server only accepts that when told to.
-    env: { PORT: String(PORT), STATIC_DIR: "dist", DATA_DIR: "../../.data/e2e", BOT_DELAY_MS: "40", ALLOW_ROOT: "1" },
+    ...server,
     url: `http://127.0.0.1:${PORT}/healthz`,
     reuseExistingServer: false,
   },

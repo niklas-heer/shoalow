@@ -1,11 +1,11 @@
 """
 Reproducible Linux checks for Shoalow: lint, strict type checks, rules, simulation
-and server tests, and browser tests: two players and a bot play a round in Chromium, and
+and server tests, the Cloudflare Worker in workerd, and browser tests: two players and a bot play a round in Chromium, and
 the table is checked on iPhone and iPad in WebKit.
 """
 type ShoalowCi {
   pub source: Directory! @defaultPath("/") @ignorePatterns([
-    "**/node_modules", "**/dist", "**/test-results", "**/playwright-report",
+    "**/node_modules", "**/dist", "**/test-results", "**/playwright-report", "**/.wrangler", "**/.dev.vars*",
     ".git", ".data", ".superpowers", "**/*.sqlite*",
   ])
 
@@ -25,6 +25,7 @@ type ShoalowCi {
       .withFile("packages/game/package.json", source.file("packages/game/package.json"))
       .withFile("apps/server/package.json", source.file("apps/server/package.json"))
       .withFile("apps/web/package.json", source.file("apps/web/package.json"))
+      .withFile("apps/worker/package.json", source.file("apps/worker/package.json"))
       .withExec(["bun", "install", "--frozen-lockfile", "--ignore-scripts"])
       .withDirectory("/src", source)
   }
@@ -37,21 +38,40 @@ type ShoalowCi {
       .withExec(["bunx", "biome", "ci", "."])
       .withExec(["bunx", "tsc", "-p", "packages/game", "--noEmit"])
       .withExec(["bunx", "tsc", "-p", "apps/server", "--noEmit"])
+      .withExec(["bunx", "tsc", "-p", "apps/worker", "--noEmit"])
+      .withExec(["bunx", "tsc", "-p", "apps/worker/test", "--noEmit"])
       .withExec(["bun", "run", "--cwd", "apps/web", "check"])
       .withExec(["bun", "test", "packages", "apps/server"])
       .stdout
   }
 
   """
-  Build the client and run the Playwright tests in Chromium and WebKit (iPhone and iPad).
+  The workspace with the built client, on an image with browsers for Playwright and Node for Wrangler.
   """
-  pub browser: String! {
+  let withBrowsers: Container! {
     let playwright = container
       .from("mcr.microsoft.com/playwright:v1.63.0-noble@sha256:eff16c30e6f3f4af0a03fa4b706120d5e9b0891c344a27d64559aff5900a4a27")
       .withFile("/usr/local/bin/bun", container.from(bunImage).file("/usr/local/bin/bun"))
       .withExec(["ln", "-s", "/usr/local/bin/bun", "/usr/local/bin/bunx"])
     withWorkspace(playwright)
       .withExec(["bun", "run", "--cwd", "apps/web", "build"])
+  }
+
+  """
+  Run the Playwright tests in Chromium and WebKit (iPhone and iPad) against the Fly.io server.
+  """
+  pub browser: String! {
+    withBrowsers.withExec(["bun", "run", "--cwd", "apps/web", "e2e"]).stdout
+  }
+
+  """
+  Run the Cloudflare Worker in workerd: its own tests, then the Playwright tests against it.
+  """
+  pub worker: String! {
+    withBrowsers
+      .withEnvVariable("WRANGLER_SEND_METRICS", "false")
+      .withExec(["bun", "test", "apps/worker"])
+      .withEnvVariable("E2E_SERVER", "worker")
       .withExec(["bun", "run", "--cwd", "apps/web", "e2e"])
       .stdout
   }
@@ -82,6 +102,6 @@ type ShoalowCi {
   Every check CI requires; evaluating the list makes any failing command fail the run.
   """
   pub check: [String!]! {
-    [tests, browser, smoke]
+    [tests, browser, worker, smoke]
   }
 }
