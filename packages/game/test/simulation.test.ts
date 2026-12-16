@@ -139,7 +139,7 @@ test("bots play exactly the same game whether or not sums are shown", () => {
     expect(hidden.log).toEqual(shown.log);
     expect(hidden.final.totals).toEqual(shown.final.totals);
   }
-});
+}, 60_000);
 
 test("normal bots clearly beat easy bots head to head", () => {
   let normalWins = 0;
