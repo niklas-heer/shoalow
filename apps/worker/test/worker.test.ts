@@ -312,6 +312,18 @@ describe("limits", () => {
     expect((await app().get("/a%00b")).status).toBe(400);
     expect((await app().get("/", { method: "DELETE" })).status).toBe(405);
     expect((await app().get("/", { method: "HEAD" })).status).toBe(200);
+    for (const [path, canonical] of [
+      ["/", "https://shoalow.nheer.io/"],
+      ["/cards", "https://shoalow.nheer.io/cards"],
+      ["/cards/", "https://shoalow.nheer.io/cards"],
+      ["/learn", "https://shoalow.nheer.io/learn"],
+      ["/whats-new", "https://shoalow.nheer.io/whats-new"],
+    ] as const) {
+      expect((await app().get(path)).headers.get("Link")).toBe(`<${canonical}>; rel="canonical"`);
+    }
+    for (const path of ["/r/ABCDE", `/assets/${script}`, "/.env", "/api/nothing", "/healthz"]) {
+      expect((await app().get(path)).headers.get("Link")).toBeNull();
+    }
   });
 
   test("without a configured token there is no statistics import", async () => {

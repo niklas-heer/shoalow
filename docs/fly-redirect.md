@@ -16,4 +16,4 @@ bun build apps/server/src/fly-redirect.ts --target=bun --outfile=.data/redirect.
 
 Set the machine's `init.exec` to `["/usr/local/bin/bun", "/app/redirect.js"]`. In its `files` array, set `guest_path` to `/app/redirect.js` and `raw_value` to the base64-encoded bundle. Keep the image, volume, services, checks and automatic stop settings unchanged. Apply the edited configuration with `fly machine update <machine-id> -a shoalow --machine-config <file>`.
 
-Verify `/healthz` returns 200, `/cards` redirects to the same path on Cloudflare with 307, and `/ws` returns 410. Use the saved configuration to undo the redirect. Restoring the previous Fly server only restores data from before the move. Keep Cloudflare as the sole game server unless you have reconciled newer games and statistics.
+Verify `/healthz` returns 200, `/cards` redirects to `https://shoalow.nheer.io/cards` with 307, and `/ws` returns 410. Use the saved configuration to undo the redirect. Restoring the previous Fly server only restores data from before the move. Keep Cloudflare as the sole game server unless you have reconciled newer games and statistics.

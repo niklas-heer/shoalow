@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { error, json, sameOrigin, securityHeaders } from "@shoalow/server/http";
+import { siteOrigin } from "../../site-events.ts";
 import type { Env } from "./env.ts";
 import { recordEvent } from "./metrics.ts";
 import { checkStatsExport } from "./stats-export.ts";
@@ -8,6 +9,15 @@ export { GameServer } from "./game-server.ts";
 
 const MAX_BODY_BYTES = 16 * 1024;
 const MAX_IMPORT_BYTES = 4 * 1024 * 1024;
+const CANONICAL_PATHS: Record<string, string> = {
+  "/": "/",
+  "/learn": "/learn",
+  "/learn/": "/learn",
+  "/cards": "/cards",
+  "/cards/": "/cards",
+  "/whats-new": "/whats-new",
+  "/whats-new/": "/whats-new",
+};
 
 /** Every table lives in this one object, placed in western Europe when it is first created. */
 const game = (env: Env) => env.GAME.getByName("main", { locationHint: "weur" });
@@ -39,10 +49,14 @@ async function serveStatic(req: Request, env: Env, url: URL): Promise<Response> 
   const hidden = decoded.split(/[/\\]/).some((part) => part.startsWith("."));
   const asset = await env.ASSETS.fetch(hidden ? new Request(new URL("/", url), req) : req);
   const res = new Response(asset.body, asset);
+  const contentType = res.headers.get("content-type") ?? "";
   // Unknown paths get the page itself, which must never be cached under an asset's name.
-  const immutable =
-    url.pathname.startsWith("/assets/") && !(res.headers.get("content-type") ?? "").startsWith("text/html");
+  const immutable = url.pathname.startsWith("/assets/") && !contentType.startsWith("text/html");
   res.headers.set("Cache-Control", immutable ? "public, max-age=31536000, immutable" : "no-cache");
+  const canonicalPath = CANONICAL_PATHS[url.pathname];
+  if (canonicalPath && contentType.startsWith("text/html")) {
+    res.headers.set("Link", `<${siteOrigin}${canonicalPath}>; rel="canonical"`);
+  }
   return res;
 }
 

@@ -6,14 +6,35 @@ That object holds every table, every connection and the statistics.
 
 ## Cutover on 16 December 2026
 
-[Play Shoalow](https://shoalow.niklas-heer.workers.dev/). The old address now
+[Play Shoalow](https://shoalow.nheer.io/). The old Fly address now
 [redirects to Cloudflare](fly-redirect.md). No tables were open at cutover. We imported
 the original counters and hashed player IDs, checked the totals against Fly, then removed
 the temporary import secret. Do not import the same data again under another name.
 
+## Two addresses for the same tables
+
+[shoalow.nheer.io](https://shoalow.nheer.io/) and
+[shoalow.niklas-heer.workers.dev](https://shoalow.niklas-heer.workers.dev/) serve the same
+Worker. Players on either address can join the same table. Both use the same statistics.
+
+Keep `workers_dev` enabled in `apps/worker/wrangler.jsonc`. Browsers store names, anonymous
+player IDs and seat tokens separately for each address. Returning players can use their
+original bookmark to keep their seat. On the new address they enter their name again.
+
+The Worker points search engines to the new address with a canonical link header on
+`/`, `/learn`, `/cards` and `/whats-new`. It leaves table invites out of those headers.
+
+After verifying the new address, [update the Fly redirect](fly-redirect.md).
+Before retiring `workers.dev`, check for active tables and returning players. Inactive
+tables expire after 30 days. Warn players before cutting off access to old seats and
+remove `legacySiteOrigin` from `apps/site-events.ts` when the address goes offline.
+
 ## Deploy
 
-You need a Cloudflare account with a `workers.dev` subdomain. SQLite-backed objects work on both free and paid plans.
+You need a Cloudflare account with a `workers.dev` subdomain. For the hosted game, the `nheer.io`
+zone in the same Cloudflare account serves the custom domain `shoalow.nheer.io` defined in `routes`
+in `apps/worker/wrangler.jsonc`. For a standalone deployment on another account, remove or change
+`routes` in `apps/worker/wrangler.jsonc` first. SQLite-backed objects work on both free and paid plans.
 
 ```sh
 mise install && mise run install
@@ -29,7 +50,7 @@ resources to set up. The settings are in `apps/worker/wrangler.jsonc`.
 To check a deployment, run the smoke test below. It creates a table that expires after 30 days of inactivity.
 
 ```sh
-bun apps/server/scripts/smoke.ts https://shoalow.niklas-heer.workers.dev
+bun apps/server/scripts/smoke.ts https://shoalow.nheer.io
 ```
 
 A deployment closes open connections. Browsers reconnect by themselves, and games continue from
@@ -41,7 +62,7 @@ The hosted game counts visible page loads, practice starts, successful table cre
 
 The browser sends an empty request with an action name. It skips automation, Do Not Track and Global Privacy Control. The Worker checks the origin and limits bursts. Only the action name reaches the private counter. Names, player IDs, table codes, moves and scores stay out of these counts. Play continues if reporting fails.
 
-Deploy the receiving Worker with its `ShoalowMetrics` entrypoint first. Set `COUNTER_SERVICE` to its name and run `mise run deploy`. The command writes the service binding to an ignored configuration under `apps/worker/.wrangler`. Set `COUNTER_SERVICE=off` to deploy without a binding. Only the production origin in `apps/site-events.ts` reports actions.
+Deploy the receiving Worker with its `ShoalowMetrics` entrypoint first. Set `COUNTER_SERVICE` to its name and run `mise run deploy`. The command writes the service binding to an ignored configuration under `apps/worker/.wrangler`. Set `COUNTER_SERVICE=off` to deploy without a binding. Only the production origins in `apps/site-events.ts` (`https://shoalow.nheer.io` and, during the transition, `https://shoalow.niklas-heer.workers.dev`) report actions, and each request must match its own origin.
 
 ## Run it locally
 
@@ -106,8 +127,8 @@ address, so players could not rejoin their old tables on the new site.
 5. Compare the numbers in the dry run, then import them.
 
    ```sh
-   mise run stats import .data/stats.json https://shoalow.niklas-heer.workers.dev
-   mise run stats import .data/stats.json https://shoalow.niklas-heer.workers.dev --apply
+   mise run stats import .data/stats.json https://shoalow.nheer.io
+   mise run stats import .data/stats.json https://shoalow.nheer.io --apply
    ```
 
 6. Disable the import and clear the token. Keep the backup private.

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { siteEvents, siteOrigin } from "../../site-events.ts";
+import { legacySiteOrigin, siteEvents, siteOrigin } from "../../site-events.ts";
 import { type CounterBindings, recordEvent } from "../src/metrics.ts";
 
 test("the private counter only gets approved action names from this game", async () => {
@@ -19,17 +19,24 @@ test("the private counter only gets approved action names from this game", async
       },
     },
   };
-  function send(event: string, extra: Record<string, string> = {}, body?: string, bindings: CounterBindings = env) {
+  function send(
+    event: string,
+    extra: Record<string, string> = {},
+    body?: string,
+    bindings: CounterBindings = env,
+    origin = siteOrigin,
+  ) {
     return recordEvent(
-      new Request(`${siteOrigin}/_events/${event}`, {
+      new Request(`${origin}/_events/${event}`, {
         method: "POST",
-        headers: { Origin: siteOrigin, "Sec-Fetch-Site": "same-origin", "X-Site-Event": "1", ...extra },
+        headers: { Origin: origin, "Sec-Fetch-Site": "same-origin", "X-Site-Event": "1", ...extra },
         ...(body ? { body } : {}),
       }),
       bindings,
     );
   }
   for (const event of siteEvents) expect((await send(event)).status).toBe(204);
+  expect((await send("view", {}, undefined, env, legacySiteOrigin)).status).toBe(204);
   expect((await send("club-race")).status).toBe(404);
   expect((await send("view?name=Alice")).status).toBe(404);
   expect((await recordEvent(new Request(`${siteOrigin}/_events/view`), env)).status).toBe(405);
@@ -39,6 +46,9 @@ test("the private counter only gets approved action names from this game", async
   await send("view", { "User-Agent": "crawler" });
   await send("view", { "Sec-Fetch-Site": "cross-site" });
   await send("view", { Origin: "https://another.example" });
+  await send("view", { Origin: legacySiteOrigin }, undefined, env, siteOrigin);
+  await send("view", { Origin: siteOrigin }, undefined, env, legacySiteOrigin);
+  await send("view", {}, undefined, env, "https://another.example");
   await send("view", { "X-Site-Event": "0" });
   expect((await send("view", {}, undefined, {})).status).toBe(503);
   expect(
@@ -65,6 +75,6 @@ test("the private counter only gets approved action names from this game", async
       })
     ).status,
   ).toBe(503);
-  expect(calls).toEqual(siteEvents.map((event) => [event]));
-  expect(keys).toEqual([...siteEvents, "view"]);
+  expect(calls).toEqual([...siteEvents, "view"].map((event) => [event]));
+  expect(keys).toEqual([...siteEvents, "view", "view"]);
 });

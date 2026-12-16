@@ -8,7 +8,7 @@ test("Fly keeps the health check and sends old links only to Shoalow", async () 
   for (const path of ["/", "/cards", "/whats-new", "/r/ABCDE", "/api/stats", "//other.example"]) {
     const response = send(`${path}?token=private`);
     expect(response.status).toBe(307);
-    expect(response.headers.get("location")).toBe(`https://shoalow.niklas-heer.workers.dev${path}`);
+    expect(response.headers.get("location")).toBe(`https://shoalow.nheer.io${path}`);
     expect(response.headers.get("referrer-policy")).toBe("no-referrer");
   }
   expect(send("/", "HEAD").status).toBe(307);

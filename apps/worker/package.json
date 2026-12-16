@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev",
+    "dev": "wrangler dev --infer-origin-from-routes=false",
     "deploy": "node scripts/counters.mjs && wrangler deploy -c .wrangler/production.json"
   },
   "dependencies": {

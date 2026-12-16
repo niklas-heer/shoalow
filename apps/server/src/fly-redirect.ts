@@ -11,7 +11,7 @@ export function redirect(req: Request): Response {
   ) {
     return Response.json({ error: "Shoalow has moved. Reload to play on the new site." }, { status: 410 });
   }
-  const target = new URL("https://shoalow.niklas-heer.workers.dev");
+  const target = new URL("https://shoalow.nheer.io");
   target.pathname = pathname;
   return new Response(null, {
     status: 307,

@@ -10,11 +10,11 @@
 </p>
 
 <p align="center">
-  <a href="https://shoalow.niklas-heer.workers.dev"><strong>Play now at shoalow.niklas-heer.workers.dev</strong></a>
+  <a href="https://shoalow.nheer.io"><strong>Play now at shoalow.nheer.io</strong></a>
   &nbsp;·&nbsp;
-  <a href="https://shoalow.niklas-heer.workers.dev/cards">Meet the cards</a>
+  <a href="https://shoalow.nheer.io/cards">Meet the cards</a>
   &nbsp;·&nbsp;
-  <a href="https://shoalow.niklas-heer.workers.dev/whats-new">What's new</a>
+  <a href="https://shoalow.nheer.io/whats-new">What's new</a>
 </p>
 
 <p align="center">
@@ -48,7 +48,7 @@
 
 ## Start a game
 
-1. Open [shoalow.niklas-heer.workers.dev](https://shoalow.niklas-heer.workers.dev), enter your name and choose **Create a table**.
+1. Open [shoalow.nheer.io](https://shoalow.nheer.io), enter your name and choose **Create a table**.
 2. Send the others the invite link, or tell them the five-letter table code.
 3. Add bots if you like: **Easy** makes loose, beatable choices, and **Normal** keeps low cards
    and hunts for columns.
@@ -120,7 +120,7 @@ silent. The speaker button at the top of the table turns sound on or off.
   games, rounds, cleared columns and reshuffles there have been, plus the best round so far.
   Players are counted per browser by a random ID; the server keeps only a hash of it, with no
   names or addresses.
-- **What's new.** The [What's new](https://shoalow.niklas-heer.workers.dev/whats-new) page lists every change, and
+- **What's new.** The [What's new](https://shoalow.nheer.io/whats-new) page lists every change, and
   the home page marks it when there is something you haven't read.
 
 Tables without play for 30 days are deleted.

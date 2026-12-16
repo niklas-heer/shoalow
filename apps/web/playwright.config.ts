@@ -9,7 +9,7 @@ const server = worker
   ? {
       command: [
         `rm -rf ${DATA} && node ../worker/node_modules/wrangler/bin/wrangler.js dev -c ../worker/wrangler.jsonc`,
-        `--ip 127.0.0.1 --port ${PORT} --inspector-port 0 --persist-to ${DATA} --var BOT_DELAY_MS:40`,
+        `--infer-origin-from-routes=false --ip 127.0.0.1 --port ${PORT} --inspector-port 0 --persist-to ${DATA} --var BOT_DELAY_MS:40`,
         "--show-interactive-dev-session=false",
       ].join(" "),
       env: { WRANGLER_SEND_METRICS: "false" },

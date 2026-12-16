@@ -1,6 +1,6 @@
 /**
  * Compares how often the draw pile runs out in real games with what the deck was tuned for.
- * Reads the live statistics. Usage: mise run deck-report [-- https://shoalow.niklas-heer.workers.dev]
+ * Reads the live statistics. Usage: mise run deck-report [-- https://shoalow.nheer.io]
  *
  * The bot calibration (`deck-calibration.ts`) found that at 24 cards per player about half of
  * all rounds reshuffle, in their last 10 to 15 percent. Real tables play differently, so this
@@ -9,7 +9,7 @@
 import type { Stats } from "../src/index.ts";
 import { CARDS_PER_PLAYER } from "../src/index.ts";
 
-const base = process.argv[2] ?? "https://shoalow.niklas-heer.workers.dev";
+const base = process.argv[2] ?? "https://shoalow.nheer.io";
 /** Rounds needed at one table size before its numbers say much. */
 const ENOUGH = 30;
 const TARGET = { rate: [0.35, 0.65], progress: 0.75 } as const;

@@ -1,4 +1,7 @@
-export const siteOrigin = "https://shoalow.niklas-heer.workers.dev";
+export const siteOrigin = "https://shoalow.nheer.io";
+export const legacySiteOrigin = "https://shoalow.niklas-heer.workers.dev";
+export const siteOrigins = [siteOrigin, legacySiteOrigin] as const;
+export const isSiteOrigin = (origin: string): boolean => siteOrigins.some((allowed) => allowed === origin);
 export const siteEvents = [
   "view",
   "practice",

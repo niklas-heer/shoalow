@@ -45,6 +45,7 @@ export class App {
         "node",
         join(ROOT, "node_modules/wrangler/bin/wrangler.js"),
         "dev",
+        "--infer-origin-from-routes=false",
         ...["--ip", "127.0.0.1", "--port", "0", "--inspector-port", "0"],
         ...["--persist-to", this.dir, "--show-interactive-dev-session=false"],
         ...Object.entries(this.vars).flatMap(([k, v]) => ["--var", `${k}:${v}`]),

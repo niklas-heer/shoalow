@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { siteOrigin } from "../../site-events.ts";
+import { legacySiteOrigin, siteOrigin } from "../../site-events.ts";
 import { count, countVisiblePage } from "../src/lib/metrics.ts";
 
 test("only visible pages count, once per action and without credentials or a payload", async () => {
@@ -40,8 +40,11 @@ test("only visible pages count, once per action and without credentials or a pay
     expect(calls).toHaveLength(1);
     count("practice");
     count("practice");
+    mocks.location.origin = legacySiteOrigin;
+    count("create-table");
+    mocks.location.origin = siteOrigin;
     await Promise.resolve();
-    expect(calls.map((c) => c.path)).toEqual(["/_events/view", "/_events/practice"]);
+    expect(calls.map((c) => c.path)).toEqual(["/_events/view", "/_events/practice", "/_events/create-table"]);
     for (const { options } of calls) {
       expect(options).toMatchObject({
         method: "POST",
