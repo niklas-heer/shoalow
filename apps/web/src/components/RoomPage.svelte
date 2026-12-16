@@ -2,6 +2,7 @@
   import { onDestroy } from "svelte";
   import { ApiError, joinRoom, type RoomInfo, roomInfo } from "../lib/api.ts";
   import { Connection } from "../lib/connection.svelte.ts";
+  import { count } from "../lib/metrics.ts";
   import { router } from "../lib/router.svelte.ts";
   import { forgetSeat, savedName, saveName, saveSeat, seatToken } from "../lib/session.ts";
   import GameMenu from "./GameMenu.svelte";
@@ -56,6 +57,7 @@
     error = null;
     try {
       const seat = await joinRoom(code, name);
+      count("join-table");
       saveName(name.trim());
       saveSeat(code, seat.token);
       conn = new Connection(code, seat.token);

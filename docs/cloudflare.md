@@ -20,7 +20,7 @@ mise install && mise run install
 bun run --cwd apps/worker wrangler login   # or set CLOUDFLARE_API_TOKEN
 export CLOUDFLARE_ACCOUNT_ID=...        # only if your login can reach several accounts
 mise run deploy-check                   # bundle without uploading
-mise run deploy
+COUNTER_SERVICE=off mise run deploy      # standalone deployment
 ```
 
 The first deployment creates the Durable Object and its database. There are no secrets or other
@@ -34,6 +34,14 @@ bun apps/server/scripts/smoke.ts https://shoalow.niklas-heer.workers.dev
 
 A deployment closes open connections. Browsers reconnect by themselves, and games continue from
 the last saved move.
+
+## Website activity
+
+The hosted game counts visible page loads, practice starts, successful table creation and joins, online play, and online round and game finishes. A page reports each action once. Two players can report one game, and playing again on the same page does not add another count. The totals on the home page still come from the game server.
+
+The browser sends an empty request with an action name. It skips automation, Do Not Track and Global Privacy Control. The Worker checks the origin and limits bursts. Only the action name reaches the private counter. Names, player IDs, table codes, moves and scores stay out of these counts. Play continues if reporting fails.
+
+Deploy the receiving Worker with its `ShoalowMetrics` entrypoint first. Set `COUNTER_SERVICE` to its name and run `mise run deploy`. The command writes the service binding to an ignored configuration under `apps/worker/.wrangler`. Set `COUNTER_SERVICE=off` to deploy without a binding. Only the production origin in `apps/site-events.ts` reports actions.
 
 ## Run it locally
 

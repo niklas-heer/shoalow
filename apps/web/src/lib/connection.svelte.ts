@@ -1,5 +1,6 @@
 import type { ClientMessage, GameEvent, RoomView, ServerMessage } from "@shoalow/game";
 import { ApiError, roomInfo } from "./api.ts";
+import { count } from "./metrics.ts";
 
 /** What a table screen needs: the current view, the latest events, and a way to act. */
 export interface TableLink {
@@ -103,6 +104,11 @@ export class Connection implements TableLink {
     switch (msg.t) {
       case "room":
         this.room = msg.room;
+        if (msg.room.game && msg.room.game.phase !== "gameOver") count("play-table");
+        for (const event of msg.events) {
+          if (event.type === "roundEnded") count("round-end");
+          if (event.type === "gameOver") count("game-end");
+        }
         this.events = { seq: this.events.seq + 1, list: msg.events };
         return;
       case "error":

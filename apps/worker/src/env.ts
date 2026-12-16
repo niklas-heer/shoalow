@@ -1,6 +1,8 @@
 import type { GameServer } from "./game-server.ts";
 
-export interface Env {
+import type { CounterBindings } from "./metrics.ts";
+
+export interface Env extends CounterBindings {
   ASSETS: Fetcher;
   GAME: DurableObjectNamespace<GameServer>;
   /** Pause before each bot move at normal speed, in milliseconds. */

@@ -18,6 +18,7 @@ export const CHANGES: readonly Release[] = [
     title: "A new home for Shoalow",
     notes: [
       "Your old bookmarks still work. Enter your name again on the new site and use the new address when you share a table.",
+      "We count page views, practice starts and online table activity once per page load. These counts leave out names, cards and table codes. Turn on Do Not Track or Global Privacy Control to skip them.",
       "You can still see the game and player totals from the old site on the home page.",
     ],
   },

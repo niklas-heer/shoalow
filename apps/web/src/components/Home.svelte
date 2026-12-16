@@ -1,6 +1,7 @@
 <script lang="ts">
   import { ApiError, createRoom } from "../lib/api.ts";
   import { hasUnseenChanges } from "../lib/changes.ts";
+  import { count } from "../lib/metrics.ts";
   import { router } from "../lib/router.svelte.ts";
   import { savedName, saveName, saveSeat } from "../lib/session.ts";
   import Card from "./Card.svelte";
@@ -27,6 +28,7 @@
     error = null;
     try {
       const room = await createRoom(name, targetScore);
+      count("create-table");
       saveName(name.trim());
       saveSeat(room.code, room.token);
       router.go(`/r/${room.code}`);

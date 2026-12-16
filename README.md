@@ -187,9 +187,10 @@ Tables expire after 30 days of inactivity.
 
 ```sh
 bun run --cwd apps/worker wrangler login
-mise run deploy
+COUNTER_SERVICE=off mise run deploy   # standalone deployment
 ```
 
+For the hosted game, set `COUNTER_SERVICE` to the private counter Worker name instead of `off`.
 [`docs/cloudflare.md`](docs/cloudflare.md) covers the settings, the limits, moving the statistics
 from the old server and going back to it. For a rollback, `mise run deploy-fly` builds the old server from
 `Dockerfile` and `fly.toml` and deploys it to a single [Fly.io](https://fly.io) machine.

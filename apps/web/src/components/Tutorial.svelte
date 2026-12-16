@@ -3,6 +3,7 @@
   import { fly } from "svelte/transition";
   import { coachNote, coachTip, PRACTICE_SEED } from "../lib/coach.ts";
   import { LocalTable } from "../lib/local.svelte.ts";
+  import { count } from "../lib/metrics.ts";
   import { motion } from "../lib/motion.ts";
   import { router } from "../lib/router.svelte.ts";
   import { savedName } from "../lib/session.ts";
@@ -28,6 +29,7 @@
 
   function start() {
     table = new LocalTable(savedName() || "You", PRACTICE_SEED);
+    count("practice");
   }
 </script>
 
@@ -57,8 +59,7 @@
     <header><Logo /><button class="btn quiet" onclick={() => router.go("/")}>Back</button></header>
     <h1>Learn Shoalow in one round</h1>
     <p class="lede">
-      A practice game against one easy bot. A coach explains each step as you play. Nothing is shared and nobody is
-      waiting for you.
+      A practice game against one easy bot. A coach explains each step as you play. Your cards and moves stay on this device. We count practice starts without your name.
     </p>
 
     <ul class="facts">

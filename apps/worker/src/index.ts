@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { error, json, sameOrigin, securityHeaders } from "@shoalow/server/http";
 import type { Env } from "./env.ts";
+import { recordEvent } from "./metrics.ts";
 import { checkStatsExport } from "./stats-export.ts";
 
 export { GameServer } from "./game-server.ts";
@@ -67,6 +68,7 @@ async function route(req: Request, env: Env): Promise<Response> {
   const url = new URL(req.url);
   const path = url.pathname;
 
+  if (path.startsWith("/_events/")) return recordEvent(req, env);
   if (path === "/healthz") return new Response("ok");
   if (path === "/ws") {
     if (!sameOrigin(req)) return error("cross-site connections are not allowed", 403);

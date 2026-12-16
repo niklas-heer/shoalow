@@ -98,7 +98,7 @@ run = "bun run --cwd apps/worker deploy"
 [tasks.deploy-check]
 description = "Bundle the Worker as a deployment would, without uploading anything"
 depends = ["build"]
-run = "bun run --cwd apps/worker deploy --dry-run"
+run = "COUNTER_SERVICE=off bun run --cwd apps/worker deploy --dry-run"
 
 [tasks.deploy-fly]
 description = "Deploy the previous Fly.io server, for a rollback (one machine: game state lives on its volume)"
