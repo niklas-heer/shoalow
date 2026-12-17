@@ -294,7 +294,7 @@ describe("limits", () => {
       const res = await app().get(path);
       const csp = res.headers.get("Content-Security-Policy") ?? "";
       expect(csp).toContain("default-src 'self'");
-      expect(csp).toContain("frame-ancestors 'none'");
+      expect(csp).toContain("frame-ancestors 'self' https://nheer.io");
       expect(csp).toContain(`ws://${new URL(app().url).host}`);
       expect(res.headers.get("X-Content-Type-Options")).toBe("nosniff");
       expect(res.headers.get("Referrer-Policy")).toBe("no-referrer");

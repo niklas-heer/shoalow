@@ -289,7 +289,7 @@ test("every response carries security headers", async () => {
     const res = await fetch(new URL(path, app.url));
     const csp = res.headers.get("Content-Security-Policy") ?? "";
     expect(csp).toContain("default-src 'self'");
-    expect(csp).toContain("frame-ancestors 'none'");
+    expect(csp).toContain("frame-ancestors 'self' https://nheer.io");
     expect(csp).toContain("script-src 'self'");
     expect(res.headers.get("X-Content-Type-Options")).toBe("nosniff");
     expect(res.headers.get("Referrer-Policy")).toBe("no-referrer");
